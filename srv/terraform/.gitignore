@@ -1,0 +1,4 @@
+!*example*
+.terraform*
+*.tfstate*
+*.tfvars*

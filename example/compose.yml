@@ -1,0 +1,124 @@
+---
+# TODO: port to ~/git/cozy-salt/docker-compose.yaml
+x-salt-base: &salt-base
+  build: &salt-build
+    context: .
+    dockerfile: Dockerfile
+    target: master-base
+  restart: unless-stopped
+  expose:
+    - 8000
+  volumes:
+    - ./app:/workspace/app:ro
+    - salt_autosign_grains:/etc/salt/autosign_grains/:rw
+  environment: &salt-env
+    PYTHONUNBUFFERED: 1
+    PYTHONDONTWRITEBYTECODE: 1
+    TZ: ${TZ:-America/New_York}
+    TS_LOGIN_SERVER: ${TS_LOGIN_SERVER}
+    TS_LOGIN_SECRET: ${TS_LOGIN_SECRET}
+  networks:
+    back:
+    frontend:
+  dns:
+    - ${DNS:-1.1.1.1}
+  cap_add:
+    - NET_ADMIN
+  devices:
+    - /dev/net/tun
+  secrets:
+    - tailscale_authkey
+
+name: cozy
+
+services:
+
+  salt_master:
+    <<: *salt-base
+    container_name: salt_master
+    environment:
+      <<: *salt-env
+      TS_HOSTNAME: salt
+      SALT_CLASS: MASTER
+    labels:
+      cozy.namespace: salt
+      cozy.service: master
+      cozy.project: cozy-forge
+    hostname: salt
+
+  salt_minion:
+    <<: *salt-base
+    container_name: salt_minion
+    build:
+      <<: *salt-build
+      target: minion-base
+    environment:
+      <<: *salt-env
+      TS_HOSTNAME: minion
+      SALT_CLASS: MINION
+    labels:
+      cozy.namespace: salt
+      cozy.service: minion
+      cozy.project: cozy-forge
+    hostname: minion
+
+  salt_syndic:
+    <<: *salt-base
+    build:
+      <<: *salt-build
+      target: syndic-base
+    container_name: salt_syndic
+    environment:
+      <<: *salt-env
+      TS_HOSTNAME: syndic
+      SALT_CLASS: SYNDIC
+    labels:
+      cozy.namespace: salt
+      cozy.service: syndic
+      cozy.project: cozy-forge
+    hostname: syndic
+
+  rhel-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: rhel-syndic-base
+    restart: unless-stopped
+    expose:
+      - 8000
+    volumes:
+      - ./app:/workspace/app:ro
+      - salt_autosign_grains:/etc/salt/autosign_grains/:rw
+    environment:
+      PYTHONUNBUFFERED: 1
+      PYTHONDONTWRITEBYTECODE: 1
+      TZ: ${TZ:-America/New_York}
+      TS_LOGIN_SERVER: ${TS_LOGIN_SERVER}
+      TS_LOGIN_SECRET: ${TS_LOGIN_SECRET}
+    networks:
+      back:
+      frontend:
+    dns:
+      - ${DNS:-1.1.1.1}
+      - ${TS_DNS:-100.100.100.100}
+    dns_search:
+      - ${TS_DNS_SEARCH:-vpn.local}
+      - ${DNS_SEARCH:-local}
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun
+    secrets:
+      - tailscale_authkey
+    hostname: salt
+
+volumes:
+  salt_autosign_grains:
+
+networks:
+  back:
+  frontend:
+    external: true
+secrets:
+  tailscale_authkey:
+    file: ./tailscale_authkey.secret

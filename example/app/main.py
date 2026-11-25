@@ -1,0 +1,138 @@
+import os
+import time
+from contextlib import asynccontextmanager
+
+from app.lib.log import get_logger
+from app.lib.manage_processes import ManagedProcess
+from app.lib.salt import (
+    autosign_config,
+    master_config,
+    minion_config,
+    stamp_autosign_uuid,
+    syndic_config,
+    test_ping,
+)
+from app.lib.tailnet import tailscale_auth, wait_for_tailscaled
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+
+log = get_logger("forge")
+salt_class = os.getenv("SALT_CLASS").upper()
+
+PROCESSES: list[ManagedProcess] = [
+    ManagedProcess(
+        "tailscaled",
+        ["tailscaled", "-state=mem -verbose=1", "-no-logs-no-support", "-verbose=1", "-debug=0.0.0.0:8001"],
+    ),
+    ManagedProcess("minion", ["salt-minion", "--disable-keepalive", "--log-level=debug"]),
+]
+
+if salt_class in ["MASTER", "SYNDIC"]:
+    PROCESSES.append(
+        ManagedProcess(
+            "salt", ["salt-master", "--disable-keepalive", "--log-level=debug"]
+        ),
+    )
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Tailscale - wait until up
+    ts = next(p for p in PROCESSES if p.name == "tailscaled")
+    await ts.start()
+    await wait_for_tailscaled(timeout=8)
+    await tailscale_auth()
+
+    # Salt
+    if salt_class == "MINION":
+        await minion_config(master="syndic")
+    if salt_class == "SYNDIC":
+        await syndic_config(syndic_master="salt")  # must write syndic_master: salt
+        await minion_config(master="127.0.0.1")
+    if salt_class == "MASTER":
+        await minion_config(master="127.0.0.1")
+        await master_config(order_masters=True)  # order_masters: True
+    if salt_class in {"MASTER", "SYNDIC"}:
+        await autosign_config()  # autosign_grains_dir: /etc/salt/autosign_grains
+    await stamp_autosign_uuid()  # append uuid to list
+
+    # Managed-Process-start
+    for item in PROCESSES:
+        if item.name == "tailscaled":
+            continue
+        await item.start()
+    yield
+
+    # Salt ping
+    await test_ping()
+
+    # Managed-Process-stop
+    for item in reversed(PROCESSES):
+        await item.stop()
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+@app.get("/")
+async def root():
+    return {
+        "status": "online",
+        "processes": {
+            p.name: {
+                "pid": p.pid,
+                "cmd": p.cmd,
+                "running": p.is_running,
+                "returncode": p.proc.returncode if p.proc else None,
+            }
+            for p in PROCESSES
+        },
+    }
+
+
+# -----------------------------------------------------------------------------
+# Healthcheck
+# -----------------------------------------------------------------------------
+
+
+@app.get("/healthz")
+async def health_check():
+    start_time = time.perf_counter()
+
+    report = {}
+
+    unhealthy = {}
+    for p in PROCESSES:
+        if not p.is_healthy:
+            unhealthy[p.name] = report[p.name]
+
+    for name, info in report.items():
+        proc = next(p for p in PROCESSES if p.name == name)
+
+        if proc.mode == "always":
+            is_healthy = info["running"]
+        else:
+            is_healthy = info["returncode"] == 0
+
+        if not is_healthy and proc.mode != "once":
+            unhealthy = {p.name: report[p.name] for p in PROCESSES if not p.is_healthy}
+
+    latency_ms = (time.perf_counter() - start_time) * 1000
+
+    if unhealthy:
+        log.error(f"Healthcheck failed — unhealthy processes: {list(unhealthy.keys())}")
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unhealthy",
+                "latency_ms": round(latency_ms, 3),
+                "processes": report,
+            },
+        )
+
+    log.debug(f"Healthcheck validated in {latency_ms:.2f}ms.")
+    return {
+        "status": "healthy",
+        "latency_ms": round(latency_ms, 3),
+        "processes": report,
+    }
