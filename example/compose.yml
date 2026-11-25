@@ -68,6 +68,13 @@ services:
       <<: *salt-build
       target: syndic-base
     container_name: salt_syndic
+    volumes:
+      - ./app:/workspace/app:ro
+      - salt_autosign_grains:/etc/salt/autosign_grains/:rw
+      # Syndic holds the real fleet's accepted minion keys - master doesn't.
+      # Losing this means re-accepting every minion behind it; master's own
+      # pki is fine to lose (single syndic peer, grains-autosign re-adds it).
+      - salt_syndic_pki:/etc/salt/pki/master:rw
     environment:
       <<: *salt-env
       TS_HOSTNAME: syndic
@@ -114,6 +121,7 @@ services:
 
 volumes:
   salt_autosign_grains:
+  salt_syndic_pki:
 
 networks:
   back:
