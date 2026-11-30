@@ -1,13 +1,12 @@
 ---
-name: cozy-forge
 channels:
   - conda-forge
   - defaults
 dependencies:
   - python=3.14
-  - tailscale
   - pip:
-      - salt
+      - salt 
       - fastapi
       - gunicorn
       - uvicorn
+      - tailscale

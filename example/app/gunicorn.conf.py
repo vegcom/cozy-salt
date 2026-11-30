@@ -14,7 +14,7 @@ graceful_timeout = 30
 loglevel = "warning"
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
-json_path = os.path.join(current_dir, "lib", "log_config.json")
+json_path = os.path.join(current_dir, "share", "log_config.json")
 
 
 class PidTagFilter(logging.Filter):

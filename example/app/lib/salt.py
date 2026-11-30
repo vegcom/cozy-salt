@@ -1,77 +1,162 @@
-# Autosign
-
 import logging
-from pathlib import Path
+
+from app.lib.config import merge
+from app.lib.openobserve import ingestion_token
 
 log = logging.getLogger(__name__)
 
 
 async def autosign_config(
     autosign_grains_dir: str = "/etc/salt/autosign_grains",
-) -> str:
+) -> dict:
     try:
-        config = Path("/etc/salt/master.d/autosign.conf")
-        config.parent.mkdir(parents=True, exist_ok=True)
-        _needle = f"""
-      autosign_grains_dir: {autosign_grains_dir}
-      autosign_grains:
-        - uuid"""
-
-        with config.open("w", encoding="utf8") as fh:
-            fh.write(f"{_needle}")
-        with config.open("r", encoding="utf8") as fh:
-            return fh.read()
+        return merge(
+            "/etc/salt/master.d/autosign.conf",
+            {
+                "autosign_grains_dir": autosign_grains_dir,
+                "autosign_grains": ["uuid"],
+            },
+        )
     except Exception as e:
         log.error("%s", e, exc_info=True)
         raise e
 
 
-async def syndic_config(syndic_master: str = "salt") -> str:
+async def syndic_config(syndic_master: str | list[str] = "salt") -> dict:
+    """syndic_master accepts a single master or a list for multimaster."""
     try:
-        config = Path("/etc/salt/master.d/syndic_config.conf")
-        config.parent.mkdir(parents=True, exist_ok=True)
-        _needle = f"""syndic_master: {syndic_master}"""
-
-        with config.open("w", encoding="utf8") as fh:
-            fh.write(f"{_needle}")
-        with config.open("r", encoding="utf8") as fh:
-            return fh.read()
+        return merge(
+            "/etc/salt/master.d/syndic_config.conf",
+            {"syndic_master": syndic_master},
+            list_strategy="union",
+        )
     except Exception as e:
         log.error("%s", e, exc_info=True)
         raise e
 
 
-async def master_config(order_masters: bool = True) -> str:
+async def master_config(order_masters: bool = True) -> dict:
     try:
-        from pathlib import Path
-
-        config = Path("/etc/salt/master.d/syndic_config.conf")
-        config.parent.mkdir(parents=True, exist_ok=True)
-        _needle = f"""order_masters: {order_masters}"""
-
-        with config.open("w", encoding="utf8") as fh:
-            fh.write(f"{_needle}")
-        with config.open("r", encoding="utf8") as fh:
-            return fh.read()
+        return merge(
+            "/etc/salt/master.d/master_config.conf",
+            {"order_masters": order_masters},
+        )
     except Exception as e:
         log.error("%s", e, exc_info=True)
         raise e
 
 
-async def minion_config(master: str = "salt") -> str:
+async def minion_config(master: str | list[str] = "salt") -> dict:
+    """master accepts a single host or a list for multimaster minions."""
     try:
-        from pathlib import Path
-
-        config = Path("/etc/salt/minion.d/0-base.conf")
-        config.parent.mkdir(parents=True, exist_ok=True)
-        _needle = f"""master: {master}\nautosign_grains:\n  - uuid"""
-
-        with config.open("w", encoding="utf8") as fh:
-            fh.write(f"{_needle}")
-        with config.open("r", encoding="utf8") as fh:
-            return fh.read()
+        return merge(
+            "/etc/salt/minion.d/0-base.conf",
+            {
+                "master": master,
+                "autosign_grains": ["uuid"],
+            },
+            list_strategy="union",
+        )
     except Exception as e:
-        log.error("%s", e)
+        log.error("%s", e, exc_info=True)
+        raise e
+
+
+async def logfile_config(
+    conf_path: str,
+    log_file: str,
+    log_level_logfile: str = "debug",
+) -> dict:
+    """Points a salt process at a log file formatted for fluent-bit's salt_log parser.
+
+    Output shape: time=%(asctime)s.%(msecs)03d level=%(levelname)s module=%(name)s line=%(lineno)d pid=%(process)d msg=%(message)s
+    """
+    try:
+        return merge(
+            conf_path,
+            {
+                "log_file": log_file,
+                "log_level_logfile": log_level_logfile,
+                "log_fmt_logfile": (
+                    "time=%(asctime)s.%(msecs)03d level=%(levelname)s "
+                    "module=%(name)s line=%(lineno)d pid=%(process)d msg=%(message)s"
+                ),
+                "log_datefmt_logfile": "%Y-%m-%dT%H:%M:%S",
+            },
+        )
+    except Exception as e:
+        log.error("%s", e, exc_info=True)
+        raise e
+
+
+async def metrics_config(
+    service_name: str,
+    conf_path: str = "/etc/salt/master.d/metrics.conf",
+    token_name: str = "compose-ingest",
+    endpoint: str = "http://openobserve:5080/api/default/v1/metrics",
+) -> dict:
+    """Fetches/mints the openobserve ingestion token at boot and writes it
+    straight into the config fragment - no secret ever lives on disk as a
+    static file, no hand-copied base64 auth header."""
+    try:
+        import base64
+
+        token = await ingestion_token(name=token_name)
+        auth = base64.b64encode(f"default:{token}".encode()).decode()
+        return merge(
+            conf_path,
+            {
+                "metrics": {
+                    "enabled": True,
+                    "endpoint": endpoint,
+                    "export_interval_seconds": 30,
+                    "exporter": "otlp-http",
+                    "headers": {"Authorization": f"Basic {auth}"},
+                    "insecure": True,
+                    "resource_attributes": {},
+                    "service_name": service_name,
+                    "histogram_boundaries": {
+                        "salt.job.duration": [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000, 60000],
+                        "salt.minion.exec.duration": [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000],
+                        "salt.master.requests.duration": [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000],
+                    },
+                }
+            },
+        )
+    except Exception as e:
+        log.error("%s", e, exc_info=True)
+        raise e
+
+
+async def traces_config(
+    service_name: str,
+    conf_path: str = "/etc/salt/master.d/traces.conf",
+    token_name: str = "compose-ingest",
+    endpoint: str = "http://openobserve:5080/api/default/v1/traces",
+) -> dict:
+    try:
+        import base64
+
+        token = await ingestion_token(name=token_name)
+        auth = base64.b64encode(f"default:{token}".encode()).decode()
+        return merge(
+            conf_path,
+            {
+                "tracing": {
+                    "enabled": True,
+                    "exporter": "otlp-http",
+                    "endpoint": endpoint,
+                    "service_name": service_name,
+                    "sampler": "parent_based",
+                    "sampler_arg": 1.0,
+                    "resource_attributes": {},
+                    "insecure": True,
+                    "headers": {"Authorization": f"Basic {auth}"},
+                }
+            },
+        )
+    except Exception as e:
+        log.error("%s", e, exc_info=True)
         raise e
 
 
@@ -117,11 +202,9 @@ async def stamp_autosign_uuid() -> str:
     except Exception as e:
         log.error("%s", e, exc_info=True)
         raise e
-    return
 
 
 async def test_ping() -> str:
-
     try:
         import asyncio
 
@@ -141,6 +224,5 @@ async def test_ping() -> str:
             )
         return stdout.decode(errors="replace").strip() or "`salt-call` failed"
     except Exception as e:
-        log.error("%", e)
+        log.error("%s", e, exc_info=True)
         raise e
-    return

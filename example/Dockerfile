@@ -43,7 +43,7 @@ COPY --from=micromamba_base --chown=$MAMBA_USER:$MAMBA_USER $MAMBA_EXE $MAMBA_EX
 COPY --from=micromamba_base --chown=$MAMBA_USER:$MAMBA_USER $BIN_PREFIX/_*.sh $BIN_PREFIX/
 RUN mkdir -p --mode=0755 /usr/share/keyrings && \
     apt-get update && \
-    apt-get install -y --no-install-recommends curl ca-certificates gnupg tpm2-tools && \
+    apt-get install -y --no-install-recommends curl ca-certificates gnupg tpm2-tools build-essential && \
     curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/resolute.noarmor.gpg | tee /usr/share/keyrings/tailscale-archive-keyring.gpg >/dev/null && \
     curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/resolute.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list && \
     apt-get update && \
@@ -64,7 +64,7 @@ CMD ["gunicorn", "-c", "app/gunicorn.conf.py", "app.main:app"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
     CMD ["bash", "-c", "curl -f http://localhost:8000/healthz || exit 1"]
 
-FROM ubuntu-base AS minion-base
+FROM ubuntu-base AS minion-base-ubuntu
 
 ARG SALT_CLASS
 ENV SALT_CLASS=minion
@@ -78,7 +78,7 @@ RUN mkdir -p /etc/apt/keyrings /etc/salt/autosign_grains && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-FROM minion-base AS master-base
+FROM minion-base-ubuntu AS master-base-ubuntu
 
 ARG SALT_CLASS
 ENV SALT_CLASS=master
@@ -88,7 +88,7 @@ RUN apt-get update && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-FROM master-base AS syndic-base
+FROM master-base-ubuntu AS syndic-base-ubuntu
 
 ARG SALT_CLASS
 ENV SALT_CLASS=syndic
@@ -126,7 +126,7 @@ COPY --from=micromamba_base --chown=$MAMBA_USER:$MAMBA_USER $BIN_PREFIX/_*.sh $B
 
 RUN dnf config-manager --add-repo https://pkgs.tailscale.com/stable/rhel/10/tailscale.repo && \
     dnf update -y && \
-    dnf install -y tailscale && \
+    dnf install -y tailscale gcc gcc-c++ git && \
     dnf clean all && \
     $BIN_PREFIX/_dockerfile_initialize_user_accounts.sh && \
     $BIN_PREFIX/_dockerfile_setup_root_prefix.sh
@@ -144,7 +144,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
     CMD ["bash", "-c", "curl -f http://localhost:8000/healthz || exit 1"]
 
 
-FROM rhel-base AS rhel-minion-base
+FROM rhel-base AS minion-base-rhel
 
 ARG SALT_CLASS
 ENV SALT_CLASS=minion
@@ -156,7 +156,7 @@ RUN curl -fsSL https://github.com/saltstack/salt-install-guide/releases/latest/d
     dnf install -y salt-minion && \
     dnf clean all
 
-FROM rhel-minion-base AS rhel-master-base
+FROM minion-base-rhel AS master-base-rhel
 
 ARG SALT_CLASS
 ENV SALT_CLASS=master
@@ -164,7 +164,7 @@ ENV SALT_CLASS=master
 RUN dnf update -y && dnf -y install salt-master salt-api && dnf clean all
 
 
-FROM rhel-master-base AS rhel-syndic-base
+FROM master-base-rhel AS syndic-base-rhel
 
 ARG SALT_CLASS
 ENV SALT_CLASS=syndic

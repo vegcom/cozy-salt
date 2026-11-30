@@ -114,11 +114,11 @@ fi
 
 # Set cozy-salt-svc password for PAM auth
 
-if [[ -n ${SALT_API_SVC_PASS} ]]; then
-  echo "cozy-salt-svc:${SALT_API_SVC_PASS}" | chpasswd
+if [[ -n ${SALT_API_SVC_SECRET} ]]; then
+  echo "cozy-salt-svc:${SALT_API_SVC_SECRET}" | chpasswd
   echo "[entrypoint:${__l_name}] INFO: cozy-salt-svc password set"
 else
-  echo "[entrypoint:${__l_name}] WARNING: SALT_API_SVC_PASS not set — salt-api login will fail"
+  echo "[entrypoint:${__l_name}] WARNING: SALT_API_SVC_SECRET not set — salt-api login will fail"
 fi
 
 # minion config

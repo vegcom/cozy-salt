@@ -1,8 +1,8 @@
 {%- set is_container = salt['file.file_exists']('/.dockerenv') or
                       salt['file.file_exists']('/run/.containerenv') %}
+{%- set k3s_enabled = salt['pillar.get']('host:capabilities:k3s', False) %}
 {%- set k3s_data_dir = salt['pillar.get']('k3s:data_dir', '/var/lib/rancher/k3s') %}
-
-{%- if not is_container %}
+{%- if not is_container and k3s_enabled %}
 mine_functions:
   k3s_kubeconfig:
     mine_function: file.read

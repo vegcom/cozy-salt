@@ -1,13 +1,14 @@
 import asyncio
 import logging
 import os
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 log = logging.getLogger(__name__)
 
 
 async def tailscale_auth() -> str:
+    
     """/run/secrets/tailscale_authkey is used if TS_LOGIN_SECRET is empty"""
     try:
         auth_key = os.getenv(
@@ -16,22 +17,20 @@ async def tailscale_auth() -> str:
         login_server = os.getenv(
             "TS_LOGIN_SERVER", "https://controlplane.tailscale.com"
         )
-        exit_node = os.getenv("TS_EXIT_NODE", "auto:any")
+        exit_node = os.getenv("TS_EXIT_NODE", "")
         hostname = os.getenv("TS_HOSTNAME", str(uuid.uuid4()))
 
         proc = await asyncio.create_subprocess_exec(
             "tailscale",
             "up",
-            "--accept-dns=true",
+            "--accept-dns=false",
             "--accept-risk=all",
-            "--accept-routes=false",
-            "--advertise-connector=false",
-            "--exit-node-allow-lan-access=false",  # FIXME: false seems required
+            "--accept-routes=true",
+            "--exit-node-allow-lan-access=true",
             "--force-reauth=false",
-            "--json=true",
             "--reset=false",
             "--snat-subnet-routes=false",
-            "--stateful-filtering=true",
+            "--stateful-filtering=false",
             f"--auth-key={auth_key}",
             f"--exit-node={exit_node}",
             f"--hostname={hostname}",
@@ -47,6 +46,29 @@ async def tailscale_auth() -> str:
                 stderr.decode(errors="replace").strip() or "`tailscale up` failed"
             )
         return stdout.decode(errors="replace").strip() or "`tailscale up` completed"
+    except Exception as e:
+        log.error("%s", e, exc_info=True)
+        raise e
+
+async def tailscale_logout() -> str:
+    
+    """Attempts to gracefully log out of container"""
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            "tailscale",
+            "logout",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+
+        stdout, stderr = await proc.communicate()
+
+        if proc.returncode != 0:
+            raise RuntimeError(
+                stderr.decode(errors="replace").strip() or "`tailscale logout` failed"
+            )
+        log.error("%s", e, exc_info=True)
+        return stdout.decode(errors="replace").strip() or "`tailscale logout` completed"
     except Exception as e:
         log.error("%s", e, exc_info=True)
         raise e

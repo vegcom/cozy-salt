@@ -1,131 +1,376 @@
 ---
-# TODO: port to ~/git/cozy-salt/docker-compose.yaml
 x-salt-base: &salt-base
   build: &salt-build
     context: .
     dockerfile: Dockerfile
-    target: master-base
+    target: master-base-ubuntu
   restart: unless-stopped
   expose:
     - 8000
   volumes:
     - ./app:/workspace/app:ro
-    - salt_autosign_grains:/etc/salt/autosign_grains/:rw
+    - salt_autosign_grains:/etc/salt/autosign_grains:rw
+    - salt_logs:/var/log/salt:rw
+
   environment: &salt-env
-    PYTHONUNBUFFERED: 1
     PYTHONDONTWRITEBYTECODE: 1
-    TZ: ${TZ:-America/New_York}
-    TS_LOGIN_SERVER: ${TS_LOGIN_SERVER}
+    PYTHONUNBUFFERED: 1
     TS_LOGIN_SECRET: ${TS_LOGIN_SECRET}
+    TS_LOGIN_SERVER: ${TS_LOGIN_SERVER}
+    TS_EXIT_NODE: ${TS_EXIT_NODE}
+    TZ: ${TZ:-America/New_York}
+    ZO_ROOT_USER_EMAIL: ${ZO_ROOT_USER_EMAIL:-admin@cozy.local}
+    ZO_ROOT_USER_PASSWORD: ${ZO_ROOT_USER_PASSWORD:-changeme}
   networks:
-    back:
-    frontend:
+    front:
   dns:
+    - 127.0.0.11
     - ${DNS:-1.1.1.1}
+    - ${TS_DNS:-100.100.100.100}
+  dns_search:
+    - ${TS_DNS_SEARCH:-vpn.local}
+    - ${DNS_SEARCH:-local}
   cap_add:
     - NET_ADMIN
   devices:
     - /dev/net/tun
   secrets:
     - tailscale_authkey
-
+  tmpfs:
+    - /etc/salt/pki/minion
+    - /etc/salt/pki/master/minions
 name: cozy
-
 services:
-
-  salt_master:
+  salt_master_ubuntu:
     <<: *salt-base
-    container_name: salt_master
+    container_name: salt_master_ubuntu
+    volumes:
+      - ./app:/workspace/app:ro
+      - salt_autosign_grains:/etc/salt/autosign_grains:rw
+      - salt_master_ubuntu_pki:/etc/salt/pki:rw
+      - salt_logs:/var/log/salt:rw
+      # Salt file roots - use bind mount with subpath
+      - ../srv/salt:/srv/salt:ro
+      - ../srv/pillar:/srv/pillar:ro
+      # Provisioning files - separate mount point
+      - ./provisioning:/provisioning:ro
     environment:
       <<: *salt-env
-      TS_HOSTNAME: salt
+      TS_HOSTNAME: master-ubuntu
       SALT_CLASS: MASTER
     labels:
       cozy.namespace: salt
+      cozy.dist: ubuntu
       cozy.service: master
-      cozy.project: cozy-forge
-    hostname: salt
+      cozy.project: cozy-salt
+      com.centurylinklabs.watchtower.enable: "false"
+    hostname: master-ubuntu
 
-  salt_minion:
+  salt_syndic_ubuntu:
     <<: *salt-base
-    container_name: salt_minion
+    container_name: salt_syndic_ubuntu
     build:
       <<: *salt-build
-      target: minion-base
-    environment:
-      <<: *salt-env
-      TS_HOSTNAME: minion
-      SALT_CLASS: MINION
-    labels:
-      cozy.namespace: salt
-      cozy.service: minion
-      cozy.project: cozy-forge
-    hostname: minion
-
-  salt_syndic:
-    <<: *salt-base
-    build:
-      <<: *salt-build
-      target: syndic-base
-    container_name: salt_syndic
+      target: syndic-base-ubuntu
     volumes:
       - ./app:/workspace/app:ro
-      - salt_autosign_grains:/etc/salt/autosign_grains/:rw
+      - salt_autosign_grains:/etc/salt/autosign_grains:rw
+      - salt_logs:/var/log/salt:rw
       # Syndic holds the real fleet's accepted minion keys - master doesn't.
       # Losing this means re-accepting every minion behind it; master's own
       # pki is fine to lose (single syndic peer, grains-autosign re-adds it).
-      - salt_syndic_pki:/etc/salt/pki/master:rw
+      - salt_syndic_ubuntu_pki:/etc/salt/pki:rw
+      # Salt file roots - use bind mount with subpath
+      - ../srv/salt:/srv/salt:ro
+      - ../srv/pillar:/srv/pillar:ro
+      # Provisioning files - separate mount point
+      - ./provisioning:/provisioning:ro
     environment:
       <<: *salt-env
-      TS_HOSTNAME: syndic
+      TS_HOSTNAME: syndic-ubuntu
       SALT_CLASS: SYNDIC
     labels:
       cozy.namespace: salt
+      cozy.dist: ubuntu
       cozy.service: syndic
-      cozy.project: cozy-forge
-    hostname: syndic
+      cozy.project: cozy-salt
+      com.centurylinklabs.watchtower.enable: "false"
+    hostname: syndic-ubuntu
 
-  rhel-test:
+  salt_master_rhel:
+    <<: *salt-base
+    container_name: salt_master_rhel
     build:
-      context: .
-      dockerfile: Dockerfile
-      target: rhel-syndic-base
-    restart: unless-stopped
-    expose:
-      - 8000
+      <<: *salt-build
+      target: master-base-rhel
+    volumes:
+      # Per master volumes
+      - salt_master_rhel_pki:/etc/salt/pki:rw
+      - salt_autosign_grains:/etc/salt/autosign_grains:rw
+      # Log file paths are unique
+      - salt_logs:/var/log/salt:rw
+      # Salt file roots - use bind mount with subpath
+      - ../srv/salt:/srv/salt:ro
+      - ../srv/pillar:/srv/pillar:ro
+      # Provisioning files - separate mount point
+      - ./provisioning:/provisioning:ro
+      # Runtim
+      - ./app:/workspace/app:ro
+    environment:
+      <<: *salt-env
+      TS_HOSTNAME: master-rhel
+      SALT_CLASS: MASTER
+    labels:
+      cozy.namespace: salt
+      cozy.dist: rhel
+      cozy.service: master
+      cozy.project: cozy-salt
+      com.centurylinklabs.watchtower.enable: "true"
+    hostname: master-rhel
+
+  salt_syndic_rhel:
+    <<: *salt-base
+    container_name: salt_syndic_rhel
+    build:
+      <<: *salt-build
+      target: syndic-base-rhel
     volumes:
       - ./app:/workspace/app:ro
-      - salt_autosign_grains:/etc/salt/autosign_grains/:rw
+      - salt_autosign_grains:/etc/salt/autosign_grains:rw
+      - salt_logs:/var/log/salt:rw
+      - salt_syndic_rhel_pki:/etc/salt/pki:rw
+      # Salt file roots - use bind mount with subpath
+      - ../srv/salt:/srv/salt:ro
+      - ../srv/pillar:/srv/pillar:ro
+      # Provisioning files - separate mount point
+      - ./provisioning:/provisioning:ro
+
     environment:
-      PYTHONUNBUFFERED: 1
-      PYTHONDONTWRITEBYTECODE: 1
+      <<: *salt-env
+      TS_HOSTNAME: syndic-rhel
+      SALT_CLASS: SYNDIC
+    labels:
+      cozy.namespace: salt
+      cozy.dist: rhel
+      cozy.service: syndic
+      cozy.project: cozy-salt
+      com.centurylinklabs.watchtower.enable: "false"
+    hostname: syndic-rhel
+
+  openobserve:
+    container_name: cozy_salt_openobserve
+    image: public.ecr.aws/zinclabs/openobserve-enterprise:latest
+    restart: unless-stopped
+    expose:
+      - '5080' # UI + REST API + OTLP-http ingest
+    volumes:
+      - openobserve-data:/data
+      - ./openobserve:/app/templates/
+    environment:
       TZ: ${TZ:-America/New_York}
-      TS_LOGIN_SERVER: ${TS_LOGIN_SERVER}
-      TS_LOGIN_SECRET: ${TS_LOGIN_SECRET}
+      ZO_DATA_DIR: /data
+      ZO_ROOT_USER_EMAIL: ${ZO_ROOT_USER_EMAIL:-admin@cozy.local}
+      ZO_ROOT_USER_PASSWORD: ${ZO_ROOT_USER_PASSWORD:-changeme}
+      ZO_ROOT_USER_TOKEN: ${ZO_ROOT_USER_TOKEN:?set a static root token, e.g. openssl rand -hex 16}
+      ZO_SKIP_SSRF_CHECKS: true
+      ZO_TEMPLATES_PATH: /app/templates
     networks:
-      back:
-      frontend:
-    dns:
-      - ${DNS:-1.1.1.1}
-      - ${TS_DNS:-100.100.100.100}
-    dns_search:
-      - ${TS_DNS_SEARCH:-vpn.local}
-      - ${DNS_SEARCH:-local}
+      - front
+    labels:
+      cozy.service: openobserve
+      cozy.project: cozy-salt
+      cozy.namespace: observability
+      cozy.dist: binary
+      com.centurylinklabs.watchtower.enable: "true"
+    hostname: openobserve
+
+  fluent-bit:
+    container_name: cozy_salt_fluentbit
+    image: cr.fluentbit.io/fluent/fluent-bit:latest
+    restart: unless-stopped
+    depends_on:
+      - openobserve
+    volumes:
+      - ./fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - salt_logs:/var/log/salt:ro
+
+    environment:
+      ZO_ROOT_USER_EMAIL: ${ZO_ROOT_USER_EMAIL:-admin@cozy.local}
+      ZO_ROOT_USER_TOKEN: ${ZO_ROOT_USER_TOKEN:?set a static root token, e.g. openssl rand -hex 16}
+      ZO_INGEST_ALLOWED_UPTO: ${ZO_INGEST_ALLOWED_UPTO:-168h}
+      TIME_OFFSET: ${TIME_OFFSET:-'-0500'}
+    networks:
+      - front
+    labels:
+      cozy.service: fluent-bit
+      cozy.project: cozy-salt
+      cozy.namespace: observability
+      cozy.dist: binary
+      com.centurylinklabs.watchtower.enable: "true"
+    hostname: fluent-bit
+
+  winget-manifest:
+    container_name: cozy_salt_winget_manifest
+    build:
+      context: https://github.com/June-Cozy/cozy-winget.git
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - '8080'
+    volumes:
+      - winget-manifest-data:/data
+    environment:
+      MANIFEST_REPO_URL: https://github.com/June-Cozy/cozy-winget.git
+      MANIFEST_PULL_INTERVAL: '86400'
+      MANIFEST_DEBUG: ${MANIFEST_DEBUG:-0}
+      TZ: ${TZ:-America/New_York}
+    networks:
+      - front
+    labels:
+      cozy.service: winget-manifest
+      cozy.project: cozy-salt
+      cozy.namespace: data
+      cozy.dist: binary
+      com.centurylinklabs.watchtower.enable: "true"
+    healthcheck:
+      test: [ 'CMD', 'python3', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/v1/health', timeout=3)" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    hostname: winget-manifest
+
+  caddy:
+    container_name: cozy_salt_caddy
+
+    image: caddy:alpine
+    restart: unless-stopped
+    depends_on:
+      - openobserve
+      - winget-manifest
+    expose:
+      - 3000
+      - 3001
+      - 443
+      - 50443 # Tailscale - DERP
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-config:/config
+      - caddy-data:/data
+    networks:
+      - front
+    labels:
+      cozy.service: caddy
+      cozy.project: cozy-salt
+      cozy.namespace: ingress
+      cozy.dist: alpine
+      com.centurylinklabs.watchtower.enable: "true"
+    healthcheck:
+      test: [ "CMD", "nc", "-vvvz", "127.0.0.1", "443" ]
+  headscale:
+    container_name: cozy_salt_headscale
+    image: headscale/headscale:${HEADSCALE_VERSION:-latest}
+    restart: unless-stopped
+    expose:
+      - 80 # LetsEncrypt
+      - 443 # DERP
+      - 50443 # gRPC
+      - 9090 # Metrics/debug
+    volumes:
+      - "./tailscale/headscale.yaml:/etc/headscale/config.yaml:rw"
+      - "./tailscale/noise_private.key:/etc/headscale/noise_private.key:ro"
+      - "headscale-data:/var/lib/headscale"
+      - "headplane-data:/var/lib/headplane"
+    environment:
+      TZ: ${TZ:-America/New_York}
+    networks:
+      - front
+    labels:
+      me.tale.headplane.target: headscale
+      cozy.service: headscale
+      cozy.project: cozy-salt
+      cozy.namespace: control-plane
+      cozy.dist: binary
+      com.centurylinklabs.watchtower.enable: "true"
+    healthcheck:
+      test: [ "CMD", "headscale", "health" ]
     cap_add:
       - NET_ADMIN
-    devices:
-      - /dev/net/tun
-    secrets:
-      - tailscale_authkey
-    hostname: salt
+      - NET_RAW
+      - SYS_ADMIN
+      - SYS_PTRACE
+      - SYS_TIME
+    command: [ 'serve' ]
+    hostname: headscale
+    tmpfs:
+      - /var/run/headscale
+  headplane:
+    container_name: cozy_salt_headplane
+    image: ghcr.io/tale/headplane:latest
+    restart: unless-stopped
+    depends_on:
+      - headscale
+    expose:
+      - 3000
+    volumes:
+      - ./tailscale/headplane.yaml:/etc/headplane/config.yaml:rw
+      - ./tailscale/headscale.yaml:/etc/headscale/config.yaml:rw
+      - headscale-data:/var/lib/headscale
+      - headplane-data:/var/lib/headplane
+    environment:
+      TZ: ${TZ:-America/New_York}
+      TSNET_FORCE_LOGIN: "true"
+    networks:
+      - front
+    labels:
+      me.tale.headplane.target: headplane
+      cozy.service: headscale
+      cozy.project: cozy-salt
+      cozy.namespace: mgmt
+      cozy.dist: binary
+      com.centurylinklabs.watchtower.enable: "true"
+    hostname: headplane
 
+  watchtower:
+    container_name: cozy_salt_watchtower
+    image: nickfedor/watchtower:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      TZ: ${TZ:-America/New_York}
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_ROLLING_RESTART: "false"
+    networks:
+      - front
+    labels:
+      cozy.service: watchtower
+      cozy.project: cozy-salt
+      cozy.namespace: lifecycle
+      cozy.dist: binary
 volumes:
+  caddy-config:
+  caddy-data:
+  headplane-data:
+  headscale-data:
+  openobserve-data:
   salt_autosign_grains:
-  salt_syndic_pki:
+  salt_logs:
+  salt_syndic_rhel_pki:
+  salt_syndic_ubuntu_pki:
+  salt_master_rhel_pki:
+  salt_master_ubuntu_pki:
+  winget-manifest-data:
+  salt_syndic_rhel_conf:
+  salt_syndic_ubuntu_conf:
+  salt_master_rhel_conf:
+  salt_master_ubuntu_conf:
 
 networks:
   back:
-  frontend:
+  front:
     external: true
 secrets:
   tailscale_authkey:
