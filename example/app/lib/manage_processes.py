@@ -3,6 +3,7 @@
 
 import asyncio
 import logging
+import os
 from typing import Optional
 
 
@@ -43,6 +44,7 @@ class ManagedProcess:
         cmd: list[str],
         mode: str = "always",
         parent_logger: str = "forge",
+        raw_log_path: Optional[str] = None,
     ):
         """Initialize a ManagedProcess.
 
@@ -52,6 +54,9 @@ class ManagedProcess:
             mode: "always" for services that should stay running,
                   "once" for tasks that are expected to exit.
             parent_logger: Base logger name (defaults to "forge").
+            raw_log_path: Optional path to also tee unformatted stdout/stderr
+                lines into, for log shippers (e.g. fluent-bit) that need
+                plain text without ANSI colors, emoji, or pid tags.
         """
         self.name = name
         self.cmd = cmd
@@ -59,6 +64,8 @@ class ManagedProcess:
         self.proc: Optional[asyncio.subprocess.Process] = None
         self._stream_tasks: list[asyncio.Task] = []
         self.stderr_level: str = "warning"
+        self.raw_log_path = raw_log_path
+        self._raw_log_file = None
 
         base_log = logging.getLogger(f"{parent_logger}.{name}")
         self.log = _ProcessLogAdapter(base_log, {"proc": self})
@@ -90,13 +97,17 @@ class ManagedProcess:
     async def _pump_stream(
         self, stream: Optional[asyncio.StreamReader], log_fn
     ) -> None:
-        """Internal helper to stream stdout/stderr into the logger."""
+        """Internal helper to stream stdout/stderr into the logger and,
+        if raw_log_path is set, into an unformatted file as well."""
         if not stream:
             return
         while line := await stream.readline():
             text = line.decode(errors="replace").rstrip()
             if text:
                 log_fn("%s", text)
+                if self._raw_log_file:
+                    self._raw_log_file.write(text + "\n")
+                    self._raw_log_file.flush()
 
     async def start(self) -> None:
         """Start the subprocess.
@@ -105,6 +116,10 @@ class ManagedProcess:
         """
         if self.is_running:
             return
+
+        if self.raw_log_path:
+            os.makedirs(os.path.dirname(self.raw_log_path), exist_ok=True)
+            self._raw_log_file = open(self.raw_log_path, "a", buffering=1)
 
         self.proc = await asyncio.create_subprocess_exec(
             *self.cmd,
@@ -115,7 +130,7 @@ class ManagedProcess:
         self.log.info("Started: %s", " ".join(self.cmd))
 
         self._stream_tasks = [
-            asyncio.create_task(self._pump_stream(self.proc.stdout, self.log.debug)),
+            asyncio.create_task(self._pump_stream(self.proc.stdout, self.log.info)),
             asyncio.create_task(self._pump_stream(self.proc.stderr, self.log.warning)),
         ]
 
@@ -140,3 +155,7 @@ class ManagedProcess:
         for task in self._stream_tasks:
             task.cancel()
         self._stream_tasks.clear()
+
+        if self._raw_log_file:
+            self._raw_log_file.close()
+            self._raw_log_file = None

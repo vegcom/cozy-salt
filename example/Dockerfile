@@ -141,7 +141,7 @@ ENTRYPOINT ["/usr/local/bin/_entrypoint.sh"]
 SHELL ["/usr/local/bin/_dockerfile_shell.sh"]
 CMD ["gunicorn", "-c", "app/gunicorn.conf.py", "app.main:app"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD ["bash", "-c", "curl -f http://localhost:8000/healthz || exit 1"]
+    CMD ["bash", "-c", "curl --connect-timeout 3 -f http://localhost:8000/healthz || exit 1"]
 
 
 FROM rhel-base AS minion-base-rhel
@@ -170,3 +170,33 @@ ARG SALT_CLASS
 ENV SALT_CLASS=syndic
 
 RUN dnf update -y && dnf -y install salt-syndic && dnf clean all
+
+FROM fluent/fluent-bit:latest-debug AS fluent-bit-base
+
+FROM ubuntu-base AS fluent-bit-ubuntu
+
+ARG CONTAINER_ROLE
+ENV CONTAINER_ROLE=fluent_bit
+
+ENV PATH="/opt/fluent-bit/bin/:${PATH}"
+
+RUN mkdir -p /etc/apt/keyrings && \
+    curl https://packages.fluentbit.io/fluentbit.key | gpg --dearmor > /usr/share/keyrings/fluentbit-keyring.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/fluentbit-keyring.gpg] https://packages.fluentbit.io/ubuntu/"$(grep -oP '(?<=VERSION_CODENAME=).*' /etc/os-release 2>/dev/null || lsb_release -cs 2>/dev/null)" "$(grep -oP '(?<=VERSION_CODENAME=).*' /etc/os-release 2>/dev/null || lsb_release -cs 2>/dev/null)" main" | tee /etc/apt/sources.list.d/fluent-bit.list && \
+    apt-get update && \
+    apt-get -y install fluent-bit && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+FROM caddy:alpine AS caddy-base
+FROM ubuntu-base AS caddy-base-ubuntu
+
+ARG CONTAINER_ROLE
+ENV CONTAINER_ROLE=caddy
+
+RUN apt-get update && \
+    apt-get -y install --no-install-recommends netcat-openbsd && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=caddy-base /usr/bin/caddy $BIN_PREFIX/caddy

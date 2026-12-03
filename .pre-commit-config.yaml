@@ -1,7 +1,5 @@
-# Pre-commit hooks for cozy-salt
-# Install: pip install pre-commit && pre-commit install
-# Run manually: pre-commit run --all-files
-
+# yaml-language-server: $schema=https://json.schemastore.org/pre-commit-config.json
+$schema: https://json.schemastore.org/pre-commit-config.json
 repos:
   # General file hygiene
   - repo: https://github.com/pre-commit/pre-commit-hooks

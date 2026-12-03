@@ -20,7 +20,7 @@ headplane.cozy.internal:80 {
 }
 
 :80 {
-	reverse_proxy headscale:80
+	reverse_proxy headscale:8080
 }
 
 :443 {
