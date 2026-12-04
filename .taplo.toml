@@ -1,0 +1,24 @@
+#:schema https://www.schemastore.org/taplo.json
+
+[schema]
+enabled = true
+
+[[rule]]
+include = ["**/.djlint.toml"]
+[rule.schema]
+path = "https://djlint.com/schema/djlint.json"
+
+[[rule]]
+include = ["**/.taplo.toml"]
+[rule.schema]
+path = "https://www.schemastore.org/taplo.json"
+
+[[rule]]
+include = ["**/.ruff.toml"]
+[rule.schema]
+path = "https://www.schemastore.org/ruff.json"
+
+[[rule]]
+include = ["**/.ruff.toml"]
+[rule.schema]
+path = "https://www.schemastore.org/pyproject.json"

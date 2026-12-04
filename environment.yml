@@ -30,6 +30,8 @@ dependencies:
   - types-python-dateutil
   - types-requests
   - yamllint
+  - uv
+  - py-spy
   - pip:
       - fastapi
       - salt

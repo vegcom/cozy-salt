@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=https://static.trunk.io/pub/trunk-yaml-schema.json
+
 version: 0.1
 
 cli:
@@ -9,6 +10,9 @@ plugins:
     - id: trunk
       ref: v1.11.0
       uri: 'https://github.com/trunk-io/plugins'
+    - id: cozy-forge
+      ref: latest
+      uri: https://github.com/vegcom/cozy-forge
 
 runtimes:
   enabled:
@@ -30,12 +34,24 @@ downloads:
           x86_64: amd64
           arm_64: arm64
         url: https://github.com/bare-devcontainer/decolint/releases/download/v${version}/decolint_v${version}_${os}_${cpu}.tar.gz
-      - os: windows
+      - os:
+          windows: windows
         cpu:
           x86_64: amd64
           arm_64: arm64
         url: https://github.com/bare-devcontainer/decolint/releases/download/v${version}/decolint_v${version}_windows_${cpu}.zip
 
+  - name: docker-compose-linter
+    version: 3.1.0
+    downloads:
+      - os:
+          linux: linux
+          macos: darwin
+        cpu:
+          x86_64: amd64
+          arm_64: arm64
+        url: https://github.com/zavoloklom/docker-compose-linter/releases/download/v${version}/dclint-alpine-${cpu}
+        # bullseye or alpine
 tools:
   enabled:
     - actionlint@1.7.12
@@ -48,11 +64,11 @@ tools:
     - markdownlint@0.50.1
     - osv-scanner@2.7.1
     - pinact@5.0.2
-    - prettier@3.10.1
+    - prettier@3.10.2
     - psscriptanalyzer@1.25.0
     - pylint@4.1.5
     - ruff@0.17.6
-    - shellcheck@0.11.0
+    - shellcheck@0.12.0
     - shfmt@3.15.0
     - taplo@0.10.0
     - trufflehog@3.100.1
@@ -60,6 +76,8 @@ tools:
 
 lint:
   enabled:
+    - mypy@2.4.1
+    - pyright@1.1.414
     - tflint@0.66.0
     - actionlint@1.7.12
     - bandit@1.9.4
@@ -73,19 +91,25 @@ lint:
     - markdownlint@0.50.1
     - osv-scanner@2.7.1
     - pinact@5.0.2
-    - prettier@3.10.1
+    - prettier@3.10.2
     - pylint@4.1.5
     - ruff@0.17.6
-    - shellcheck@0.11.0
+    - shellcheck@0.12.0
     - shfmt@3.15.0
     - taplo@0.10.0
     - trufflehog@3.100.1
     - yamllint@1.38.0
     - decolint@0.8.1
+
   files:
     - name: devcontainer
       regexes:
         - \.devcontainer/devcontainer\.json$
+
+    - name: docker-compose
+      regexes:
+        - compose.y*ml$
+        - docker-compose.y*ml$
 
   disabled:
     - black
@@ -97,6 +121,18 @@ lint:
         - .devcontainer/devcontainer.json
       targets:
         - .devcontainer/devcontainer.json
+    - linters:
+        - docker-compose-linter
+      paths:
+        - compose.yal
+        - compose.yaml
+        - docker-compose.yaml
+        - docker-compose.yml
+      targets:
+        - compose.yal
+        - compose.yaml
+        - docker-compose.yaml
+        - docker-compose.yml
 
   ignore:
     - linters:
@@ -110,31 +146,22 @@ lint:
     - linters:
         - markdownlint
       paths:
-        - .github/PULL_REQUEST_TEMPLATE/*.md
         - .github/ISSUE_TEMPLATE/*.md
+        - .github/PULL_REQUEST_TEMPLATE/*.md
         - CODE_OF_CONDUCT.md
         - CONTRIBUTING.md
         - SECURITY.md
     - linters:
-        - pylint
-      paths:
-        - provisioning/common/dotfiles/.git_template/hooks/*
-    - linters:
-        - flake8
-      paths:
-        - provisioning/common/dotfiles/.git_template/hooks/*
-    - linters:
         - shfmt
       paths:
         - .envrc
-        - provisioning/common/files/opt-cozy-bin/presence
-        - provisioning/linux/files/opt-cozy-etc-profile.d/3-k3s.sh
     - linters:
         - ALL
       security: true
       paths:
         - package-lock.json
         - package.json
+        - uv.lock
 
   definitions:
     - name: shfmt
@@ -180,9 +207,8 @@ lint:
 
     - name: pylint
       environment:
-        # TODO: change when path changes
         - name: PYTHONPATH
-          value: ${workspace}/example
+          value: ${workspace}/scripts
 
     - name: decolint
       files: [devcontainer]
@@ -201,12 +227,31 @@ lint:
           list: ['${linter}']
       known_good_version: 0.8.1
 
+    - name: docker-compose-linter
+      files: [docker-compose]
+      download: docker-compose-linter
+      direct_configs:
+        - .dclintrc
+        - dclint.config.js
+        - package.json
+      commands:
+        - name: lint
+          run: decolint --config ${workspace}/.decolint.jsonc --merge --format sarif ${workspace}
+          output: sarif
+          read_output_from: stdout
+          success_codes: [0, 1]
+          disable_upstream: true
+      environment:
+        - name: PATH
+          list: ['${linter}']
+      known_good_version: 3.1.0
+
 actions:
   disabled:
     - trunk-announce
     - trunk-check-pre-commit
     - trunk-fmt-pre-commit
+    - trunk-check-pre-push
   enabled:
     - git-lfs
-    - trunk-check-pre-push
     - trunk-upgrade-available

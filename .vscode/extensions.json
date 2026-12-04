@@ -3,7 +3,6 @@
     "ms-python.vscode-python-envs",
     "charliermarsh.ruff",
     "docker.docker",
-    "sashabusinaro.yaml-compose-sorter",
     "monosans.djlint",
     "mkhl.direnv",
     "jkillian.custom-local-formatters",

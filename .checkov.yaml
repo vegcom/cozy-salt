@@ -5,7 +5,7 @@ check:
   - CKV_DOCKER_1
 custom-tool-name: Checkov
 directory:
-  - test-dir
+  - "."
 evaluate-variables: true
 external-modules-download-path: .external_modules
 mask: []

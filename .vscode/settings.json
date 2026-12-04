@@ -1,73 +1,41 @@
 {
-  "[css]": {
-    "editor.defaultFormatter": "trunk.io"
+  "[caddyfile]": {
+    "editor.defaultFormatter": "matthewpi.caddyfile-support"
   },
   "[dockercompose]": {
-    "editor.defaultFormatter": "Jota0222.multi-formatter",
-    "multiFormatter.formatterList": [
-      "SashaBusinaro.yaml-compose-sorter",
-      "trunk.io"
-    ]
+    "editor.defaultFormatter": "SashaBusinaro.yaml-compose-sorter"
   },
   "[dockerfile]": {
-    "editor.defaultFormatter": "Jota0222.multi-formatter",
-    "multiFormatter.formatterList": [
-      "jeff-hykin.better-dockerfile-syntax",
-      "trunk.io"
-    ]
-  },
-  "[html]": {
     "editor.defaultFormatter": "trunk.io"
   },
-  "[jinja-json]": {
-    "editor.defaultFormatter": "Jota0222.multi-formatter",
-    "editor.formatOnSave": true,
-    "multiFormatter.formatterList": ["akrikun.saltstack-toolkit", "trunk.io"]
+  "[github-actions-workflow]": {
+    "editor.defaultFormatter": "trunk.io"
   },
-  "[jinja-yaml]": {
-    "editor.defaultFormatter": "Jota0222.multi-formatter",
-    "editor.formatOnSave": true,
-    "multiFormatter.formatterList": ["akrikun.saltstack-toolkit", "trunk.io"]
+  "[html]": {
+    "editor.defaultFormatter": "BachiMjavanadze.jinja-py"
   },
   "[jinja]": {
     "editor.defaultFormatter": "akrikun.saltstack-toolkit",
     "editor.formatOnSave": true,
-    "multiFormatter.formatterList": ["akrikun.saltstack-toolkit", "trunk.io"]
-  },
-  "[jsonl]": {
-    "editor.formatOnPaste": false,
-    "editor.formatOnSave": false
+    "multiFormatter.formatterList": [
+      "akrikun.saltstack-toolkit",
+      "trunk.io"
+    ]
   },
   "[json]": {
-    "editor.codeActionsOnSave": {
-      "source.fixAll.sortJSON": "explicit"
-    },
-    "editor.defaultFormatter": "trunk.io",
-    "editor.formatOnPaste": true,
-    "editor.formatOnSave": true,
-    "editor.formatOnSaveMode": "file",
-    "editor.formatOnType": true,
-    "editor.tabSize": 2
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnPaste": false,
+    "editor.formatOnSave": false,
+    "editor.formatOnSaveMode": "modificationsIfAvailable",
+    "editor.formatOnType": false
   },
   "[jsonc]": {
-    "editor.codeActionsOnSave": {
-      "source.fixAll.sortJSON": "explicit"
-    },
-    "editor.defaultFormatter": "trunk.io",
-    "editor.formatOnPaste": true,
-    "editor.formatOnSave": true,
-    "editor.formatOnSaveMode": "file",
-    "editor.formatOnType": true,
-    "editor.tabSize": 2
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
-  "[less]": {
-    "editor.defaultFormatter": "trunk.io"
-  },
-  "[markdown]": {
-    "editor.defaultFormatter": "trunk.io"
+  "[jsonl]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "[plaintext]": {
-    "editor.defaultFormatter": "trunk.io",
     "editor.formatOnPaste": false,
     "editor.formatOnSave": false
   },
@@ -75,32 +43,26 @@
     "editor.defaultFormatter": "trunk.io"
   },
   "[scss]": {
-    "editor.defaultFormatter": "trunk.io"
+    "editor.defaultFormatter": "vscode.css-language-features"
   },
   "[shellscript]": {
-    "editor.defaultFormatter": "trunk.io"
+    "editor.defaultFormatter": "foxundermoon.shell-format"
   },
   "[sql]": {
-    "editor.defaultFormatter": "Jota0222.multi-formatter",
-    "multiFormatter.formatterList": ["adpyke.vscode-sql-formatter", "trunk.io"]
+    "editor.defaultFormatter": "adpyke.vscode-sql-formatter"
   },
   "[toml]": {
-    "editor.defaultFormatter": "Jota0222.multi-formatter",
-    "multiFormatter.formatterList": ["tamasfe.even-better-toml", "trunk.io"]
+    "editor.defaultFormatter": "tamasfe.even-better-toml",
+    "multiFormatter.formatterList": [
+      "tamasfe.even-better-toml",
+      "trunk.io"
+    ]
   },
   "[xml]": {
-    "editor.defaultFormatter": "Jota0222.multi-formatter",
-    "multiFormatter.formatterList": ["redhat.vscode-xml", "trunk.io"]
+    "editor.defaultFormatter": "redhat.vscode-xml"
   },
   "[yaml]": {
-    "editor.defaultFormatter": "Jota0222.multi-formatter",
-    "multiFormatter.formatterList": ["trunk.io"]
-  },
-  "direnv.restart.automatic": true,
-  "djlint.enableLinting": false,
-  "editor.formatOnSaveMode": "modificationsIfAvailable",
-  "errorLens.respectUpstreamEnabled": {
-    "statusBar": true
+    "editor.defaultFormatter": "redhat.vscode-yaml"
   },
   "files.associations": {
     ".bandit": "ini",
@@ -119,42 +81,15 @@
     "LICENSE": "raw",
     "torrc": "properties"
   },
-  "js/ts.tsserver.experimental.enableProjectDiagnostics": true,
-  "json.schemaDownload.enable": true,
-  "json.validate.enable": true,
-  "problems.autoReveal": true,
-  "problems.showCurrentInStatus": true,
-  "python.analysis.diagnosticMode": "workspace",
-  "python.analysis.extraPaths": [
-    "/opt/saltstack/salt/lib/python3.11/site-packages",
-    "/opt/saltstack/salt/lib/python3.10/site-packages",
-    "/opt/saltstack/salt/lib/python3.14/site-packages"
-  ],
-  "python.autoComplete.extraPaths": [
-    "/opt/saltstack/salt/lib/python3.11/site-packages",
-    "/opt/saltstack/salt/lib/python3.10/site-packages",
-    "/opt/saltstack/salt/lib/python3.14/site-packages"
-  ],
-  "python.testing.pytestArgs": ["tests"],
-  "python.testing.pytestEnabled": true,
-  "python.testing.unittestEnabled": true,
-  "ruff.configurationPreference": "filesystemFirst",
-  "ruff.enable": true,
-  "ruff.fixAll": false,
-  "ruff.format.backend": "uv",
-  "ruff.lint.enable": true,
-  "ruff.organizeImports": true,
-  "ruff.showSyntaxErrors": true,
-  "ruff.trace.server": "messages",
-  "rust-analyzer.diagnostics.enable": true,
   "saltstack.format.enforceDashTags": true,
   "saltstack.lint.duplicateStateIds": true,
   "saltstack.lint.enabled": true,
   "saltstack.lint.jinjaBlocks": false,
   "saltstack.lint.tabs": true,
   "saltstack.lint.trailingWhitespace": true,
-  "saltstack.pillarRoots": ["srv/pillar"],
+  "saltstack.pillarRoots": ["*.sls", "srv/pillar"],
   "saltstack.stateRoots": [
+    ".",
     "${workspaceFolder}/srv/salt",
     "${workspaceFolder}/provisioning"
   ],
@@ -165,7 +100,11 @@
     }
   ],
   "xml.format.xsiSchemaLocationSplit": "onElement",
-  "yaml-compose-sorter.addBlankLinesBetweenServices": false,
-  "yaml-compose-sorter.addBlankLinesBetweenTopLevelKeys": false,
-  "yaml-compose-sorter.transformKeyValueLists": true
+  "djlint.useGitignore": true,
+  "json.schemaDownload.trustedDomains": {
+    "https://github.com/*/*/raw": true
+  },
+  "yaml.schemas": {
+    "https://static.trunk.io/pub/trunk-yaml-schema.json": ["trunk.yaml"]
+  }
 }

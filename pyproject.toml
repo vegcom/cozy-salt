@@ -1,6 +1,34 @@
+#:schema https://www.schemastore.org/pyproject.json
+
 [project]
 name = "cozy-salt"
 version = "1.0.1"
 description = "SaltStack IaC for Windows/Linux provisioning"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
+
+[tool.pytest.ini_options]
+pythonpath = [
+  "/opt/saltstack/salt/lib/python3.14/site-packages",
+  "/opt/python/lib/python3.14/site-packages",
+]
+
+[tool.mypy]
+mypy_path = "/opt/saltstack/salt/lib/python3.14/site-packages,/opt/python/lib/python3.14/site-packages"
+
+[[tool.mypy.overrides]]
+module = "salt.*"
+ignore_missing_imports = true
+
+[tool.pyright]
+extraPaths = [
+  "/opt/saltstack/salt/lib/python3.14/site-packages",
+  "/opt/python/lib/python3.14/site-packages",
+]
+
+[tool.ruff]
+src =  [
+  ".",
+  "/opt/saltstack/salt/lib/python3.14/site-packages",
+  "/opt/python/lib/python3.14/site-packages",
+]
