@@ -1,0 +1,40 @@
+{
+	auto_https off
+	admin off
+	log default {
+		output stdout
+		format json
+	}
+}
+
+observe.cozy.internal:80 {
+	reverse_proxy openobserve:5080
+}
+
+winget.cozy.internal:80 {
+	reverse_proxy winget-manifest:8080
+}
+
+headplane.cozy.internal:80 {
+	reverse_proxy headplane:3000
+}
+
+:80 {
+	reverse_proxy headscale:8080
+}
+
+:443 {
+	reverse_proxy headscale:443
+}
+
+:50443 {
+	reverse_proxy headscale:50443 {
+		transport http {
+			versions h2c
+		}
+	}
+}
+
+:9090 {
+	reverse_proxy headscale:9090
+}

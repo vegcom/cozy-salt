@@ -1,10 +1,9 @@
 ---
+# yaml-language-server: $schema=https://github.com/hadolint/hadolint/raw/master/contrib/hadolint.json
 trustedRegistries:
   - docker.io
   - '*.gcr.io'
-
 failure-threshold: error
-
 ignored:
   # pinned versions
   - DL3008

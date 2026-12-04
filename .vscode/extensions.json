@@ -3,7 +3,6 @@
     "ms-python.vscode-python-envs",
     "charliermarsh.ruff",
     "docker.docker",
-    "sashabusinaro.yaml-compose-sorter",
     "monosans.djlint",
     "mkhl.direnv",
     "jkillian.custom-local-formatters",
@@ -21,6 +20,7 @@
     "christian-kohler.npm-intellisense",
     "vegcom.twilite",
     "miman.json-schema-viewer",
-    "ms-toolsai.jupyter"
+    "ms-toolsai.jupyter",
+    "trunk.io"
   ]
 }

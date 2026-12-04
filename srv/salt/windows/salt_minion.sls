@@ -1,2 +1,1 @@
-include:
-  - common.salt_minion
+# include: []

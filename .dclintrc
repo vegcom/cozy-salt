@@ -1,0 +1,3 @@
+{
+  "$schema": "https://github.com/zavoloklom/docker-compose-linter/raw/main/schemas/linter-config.schema.json"
+}

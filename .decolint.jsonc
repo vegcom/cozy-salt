@@ -1,0 +1,13 @@
+{
+  "platforms": ["vscode", "codespaces"],
+  "categories": {
+    "correctness": "error",
+    "reproducibility": "error",
+    "security": "error",
+    "style": "error",
+  },
+  "rules": {
+    "no-image-latest": "error",
+    "require-non-root": "off",
+  },
+}

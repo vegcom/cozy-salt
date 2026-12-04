@@ -1,0 +1,82 @@
+{
+  "$schema": "https://github.com/devcontainers/spec/raw/main/schemas/devContainer.schema.json",
+  "name": "cozy",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": true,
+      "configureZshAsDefaultShell": true
+    },
+    "ghcr.io/rocker-org/devcontainer-features/miniforge:2": {
+      "version": "latest",
+      "addCondaForge": true
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:1": {
+      "version": "latest",
+      "moby": true
+    },
+    "ghcr.io/devcontainers/features/git-lfs:1": {
+      "version": "latest",
+      "moby": true
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "version": "latest",
+      "moby": true
+    },
+    "ghcr.io/devcontainers/features/powershell:2": {
+      "version": "latest",
+      "moby": true
+    },
+    "ghcr.io/devcontainers-extra/features/opentofu:1": {
+      "version": "latest",
+      "moby": true
+    },
+    "ghcr.io/christophermacgown/devcontainer-features/direnv:1": {
+      "version": "latest",
+      "moby": true
+    }
+  },
+  "postCreateCommand": "conda env create -yf environment.yml || conda env update --prune -yf environment.yml && direnv allow .",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "akrikun.saltstack-toolkit",
+        "charliermarsh.ruff",
+        "christian-kohler.npm-intellisense",
+        "docker.docker",
+        "editorconfig.editorconfig",
+        "foxundermoon.shell-format",
+        "jkillian.custom-local-formatters",
+        "Jota0222.multi-formatter",
+        "MarinaGlancy.bulk-problem-diagnostics",
+        "miman.json-schema-viewer",
+        "mkhl.direnv",
+        "mkhl.direnv",
+        "monosans.djlint",
+        "ms-dotnettools.csharp",
+        "ms-python.mypy-type-checker",
+        "ms-python.python",
+        "ms-python.vscode-python-envs",
+        "ms-toolsai.jupyter",
+        "redhat.vscode-xml",
+        "redhat.vscode-yaml",
+        "rust-lang.rust-analyzer",
+        "samuelcolvin.jinjahtml",
+        "sashabusinaro.yaml-compose-sorter",
+        "tamasfe.even-better-toml",
+        "tamasfe.even-better-toml",
+        "trunk.io",
+        "vegcom.twilite",
+        "warpnet.salt-lint",
+        "wholroyd.jinja"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/conda/envs/cozy-forge/bin/python",
+        "editor.formatOnSave": true,
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff"
+        }
+      }
+    }
+  }
+}
