@@ -31,9 +31,26 @@ try {
         "-system-composer"
     )
 
+
+$steamProc = Get-Process -Name "steam" -ErrorAction SilentlyContinue
+if ($steamProc) {
+    Write-Host "Steam is running. Attempting graceful shutdown..."
+
+    $steamProc | ForEach-Object { $_.CloseMainWindow() } | Out-Null
+
+    $null = Wait-Process -Name "steam" -Timeout 15 -ErrorAction SilentlyContinue
+
+    if (Get-Process -Name "steam" -ErrorAction SilentlyContinue) {
+        Write-Warning "Steam didn't close gracefully. Force killing..."
+        Stop-Process -Name "steam" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 1
+    }
+}
+
     if ($mode -match '^(m|s|mini|small)$') {
         $steamArguments += "steam://open/minigameslist"
     }
+
     Start-Process -LoadUserProfile -NoNewWindow -FilePath $SteamBin -ArgumentList $steamArguments
 } catch {
     throw "Failed: $_"

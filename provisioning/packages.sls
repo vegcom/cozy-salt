@@ -172,7 +172,9 @@ windows:
     communication: [Telegram.TelegramDesktop, Vencord.Vesktop]
     compression: [Giorgiotani.Peazip]
     desktop_customization: [AutoHotkey.AutoHotkey, File-New-Project.EarTrumpet]
-    development: [GitHub.GitHubDesktop, GitHub.cli, Gitleaks.Gitleaks, JetBrains.IntelliJIDEA.Community, Microsoft.VisualStudio.BuildTools, Microsoft.VisualStudio.Community, Microsoft.VisualStudioCode, Microsoft.VisualStudioCode.CLI, Microsoft.VisualStudioCode.Insiders, Microsoft.VisualStudioCode.Insiders.CLI, MSYS2.MSYS2, NSIS.NSIS, Kitware.CMake, Anthropic.ClaudeCode, BurntSushi.ripgrep.MSVC, hoppscotch.Hoppscotch, Microsoft.VCLibs.Desktop.14, NASM.NASM, DenoLand.Deno, direnv.direnv, Hashicorp.Terraform, Hashicorp.TerraformLanguageServer, nektos.act, waterlan.dos2unix, BurntSushi.ripgrep.GNU]
+    # Hold this list for later review:
+    # GNUWin32.Grep, GnuWin32.Bison,GnuWin32.Cpio,GnuWin32.DiffUtils,GnuWin32.File,GnuWin32.Flex,GnuWin32.GetText,GnuWin32.Gzip,GnuWin32.M4,GnuWin32.M4,GnuWin32.Make,GnuWin32.UnZip,GnuWin32.Zip,GnuWin32.FindUtils,GnuWin32.Gperf,GnuWin32.Patch,GnuWin32.Tar,GnuWin32.Tree,GnuWin32.Which
+    development: [GitHub.GitHubDesktop, GitHub.cli, Gitleaks.Gitleaks, JetBrains.IntelliJIDEA.Community, Microsoft.VisualStudio.BuildTools, Microsoft.VisualStudio.Community, Microsoft.VisualStudioCode, Microsoft.VisualStudioCode.CLI, Microsoft.VisualStudioCode.Insiders, Microsoft.VisualStudioCode.Insiders.CLI, MSYS2.MSYS2, NSIS.NSIS, Kitware.CMake, Anthropic.ClaudeCode, BurntSushi.ripgrep.MSVC, hoppscotch.Hoppscotch, Microsoft.VCLibs.Desktop.14, NASM.NASM, DenoLand.Deno, direnv.direnv, Hashicorp.Terraform, Hashicorp.TerraformLanguageServer, nektos.act, waterlan.dos2unix, UniversalCtags.Ctags, NSSM.NSSM]
     editor: [Obsidian.Obsidian]
     file_management: [7zip.7zip, WinSCP.WinSCP, voidtools.Everything.Cli, voidtools.Everything]
     games: [Valve.Steam, derrod.legendary, ItchIo.Itch, mtkennerly.ludusavi, Playnite.Playnite, SpecialK.SpecialK]
@@ -185,7 +187,7 @@ windows:
     media_video: [Gyan.FFmpeg, HandBrake.HandBrake, yt-dlp.yt-dlp]
     networking: [Apple.Bonjour, WiresharkFoundation.Wireshark, Tailscale.Tailscale, Insecure.Nmap, Microsoft.OpenSSH.Preview]
     ricing: [Rainmeter.Rainmeter, MicaForEveryone.MicaForEveryone]
-    shell: [Git.Git, tamasfe.taplo, Google.OSVScanner, GitHub.GitLFS]
+    shell: [Git.Git, tamasfe.taplo, Google.OSVScanner, GitHub.GitLFS, Atuinsh.Atuin]
     sync_backup: [Syncthing.Syncthing, Martchus.syncthingtray]
     terminal: [Alacritty.Alacritty, Maximus5.ConEmu, Microsoft.WindowsTerminal, Microsoft.PowerShell, Starship.Starship]
     utilities: [CodeSector.TeraCopy, AntibodySoftware.WizTree, qBittorrent.qBittorrent, WerWolv.ImHex, Microsoft.Sysinternals.Suite, TRGamer-tech.FluentTaskScheduler, Microsoft.PowerToys, davidegiacometti.VisualStudioForCmdPal, nickknissen.TailscaleCommandPalette, Rclone.Rclone, Rufus.Rufus, SaltStack.SaltMinion, Xanashi.Icaros]

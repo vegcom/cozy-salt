@@ -3,7 +3,6 @@
 .gitattributes text eol=lf
 .gitignore text eol=lf
 *.bash text eol=lf
-*.bat text eol=crlf
 *.cfg text eol=lf
 *.cmd text eol=crlf
 *.conf text eol=lf
@@ -11,7 +10,6 @@
 *.jsonl text eol=lf
 *.jsonc text eol=lf
 *.md text eol=lf
-*.ps1 text eol=crlf
 *.py text eol=lf
 *.sh text eol=lf
 *.sls text eol=lf

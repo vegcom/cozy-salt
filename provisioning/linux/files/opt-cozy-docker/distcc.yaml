@@ -1,10 +1,10 @@
-name: distcc
+name: build
 services:
   distcc:
     build:
       context: .
       dockerfile: Dockerfile.distcc
-    restart: unless-stopped
+    restart: on-failure:5
     cap_add:
       - NET_ADMIN
       - NET_BROADCAST
@@ -19,7 +19,7 @@ services:
     deploy:
       replicas: 2
     labels:
-      - 'cozy.service=distcc'
-      - 'cozy.env=prod'
-      - 'cozy.role=distcc'
-      - 'cozy.project=distcc-docker'
+      cozy.namespace: salt
+      cozy.dist: arch
+      cozy.service: distcc
+      cozy.project: cozy-salt

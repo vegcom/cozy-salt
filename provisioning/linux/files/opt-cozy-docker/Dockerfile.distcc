@@ -16,7 +16,6 @@ ENV ALLOW="127.0.0.1/8 100.64.0.0/10 10.0.0.0/24"
 # Tailscale env
 ENV TS_AUTHKEY=""
 ENV TS_SERVER=""
-ENV TS_TAG="distcc"
 ENV TS_HOSTNAME="distcc"
 
 EXPOSE 3632
