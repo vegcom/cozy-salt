@@ -1,4 +1,3 @@
----
 # yaml-language-server: $schema=https://github.com/hadolint/hadolint/raw/master/contrib/hadolint.json
 trustedRegistries:
   - docker.io

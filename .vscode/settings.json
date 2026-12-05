@@ -1,69 +1,4 @@
 {
-  "[caddyfile]": {
-    "editor.defaultFormatter": "matthewpi.caddyfile-support"
-  },
-  "[dockercompose]": {
-    "editor.defaultFormatter": "SashaBusinaro.yaml-compose-sorter"
-  },
-  "[dockerfile]": {
-    "editor.defaultFormatter": "trunk.io"
-  },
-  "[github-actions-workflow]": {
-    "editor.defaultFormatter": "trunk.io"
-  },
-  "[html]": {
-    "editor.defaultFormatter": "BachiMjavanadze.jinja-py"
-  },
-  "[jinja]": {
-    "editor.defaultFormatter": "akrikun.saltstack-toolkit",
-    "editor.formatOnSave": true,
-    "multiFormatter.formatterList": [
-      "akrikun.saltstack-toolkit",
-      "trunk.io"
-    ]
-  },
-  "[json]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnPaste": false,
-    "editor.formatOnSave": false,
-    "editor.formatOnSaveMode": "modificationsIfAvailable",
-    "editor.formatOnType": false
-  },
-  "[jsonc]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
-  },
-  "[jsonl]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
-  },
-  "[plaintext]": {
-    "editor.formatOnPaste": false,
-    "editor.formatOnSave": false
-  },
-  "[python]": {
-    "editor.defaultFormatter": "trunk.io"
-  },
-  "[scss]": {
-    "editor.defaultFormatter": "vscode.css-language-features"
-  },
-  "[shellscript]": {
-    "editor.defaultFormatter": "foxundermoon.shell-format"
-  },
-  "[sql]": {
-    "editor.defaultFormatter": "adpyke.vscode-sql-formatter"
-  },
-  "[toml]": {
-    "editor.defaultFormatter": "tamasfe.even-better-toml",
-    "multiFormatter.formatterList": [
-      "tamasfe.even-better-toml",
-      "trunk.io"
-    ]
-  },
-  "[xml]": {
-    "editor.defaultFormatter": "redhat.vscode-xml"
-  },
-  "[yaml]": {
-    "editor.defaultFormatter": "redhat.vscode-yaml"
-  },
   "files.associations": {
     ".bandit": "ini",
     ".env.example": "env",
@@ -106,5 +41,9 @@
   },
   "yaml.schemas": {
     "https://static.trunk.io/pub/trunk-yaml-schema.json": ["trunk.yaml"]
-  }
+  },
+  "prettier.configPath": "${workspaceFolderBasename}/.prettierrc",
+  "evenBetterToml.taplo.configFile.path": "${workspaceFolderBasename}/.taplo.toml",
+  "prettier.requireConfig": true,
+  "trunk.addToolsToPath": true,
 }
